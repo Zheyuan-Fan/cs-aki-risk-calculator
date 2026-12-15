@@ -101,12 +101,12 @@
   "deploy_parity_all7_max_abs": 0.0,
   "intended_use": "research prototype; not a medical device",
   "warnings": [
-    "固定 18 个变量：该变量集在全开发队列上选定，七种算法、五个外层折和部署统一固定；因此内部交叉验证 AUC 存在选择乐观偏倚，不应视为无偏估计。",
-    "七种算法均完成外部 frozen 验证；仅入选模型（SVM-RBF）部署。eICU AUC 0.655（95% CI 0.640–0.670）；MIMIC-III CareVue AUC 0.731（0.711–0.750）。",
-    "24 小时 landmark 分析显示，对 24 小时后新发 AKI 的判别低于总体；本工具不应被解释为对全部 7 天 AKI 具有同等判别力。",
-    "公平性分析提示性别、年龄与种族的亚组判别和校准存在差异；小样本种族亚组仅作探索性报告。",
-    "MIMIC-III 与 MIMIC-IV 存在患者重叠，MIMIC-III 结果只作同时期同中心时序验证，不作独立外部验证。",
-    "模型为回顾性数据开发，不能替代临床判断。",
-    "输入缺失时以 MIMIC-IV 中位数填充，可能低估个体风险。"
+    "Fixed 18 variables: the set was selected on the full development cohort and fixed for all seven algorithms, the five outer folds and deployment; the internal cross-validation AUC therefore carries selection optimism and should not be read as an unbiased estimate.",
+    "All seven algorithms were externally validated with frozen models; only the selected model (SVM-RBF) is deployed. eICU AUC 0.655 (95% CI 0.640-0.670); MIMIC-III CareVue AUC 0.731 (0.711-0.750).",
+    "The 24-hour landmark analysis showed lower discrimination for AKI arising after 24 hours than in the overall cohort; this tool should not be interpreted as having equal discrimination over the full 7-day window.",
+    "Fairness analysis indicated differences in discrimination and calibration by sex, age and race; small race subgroups are exploratory only.",
+    "MIMIC-III overlaps with MIMIC-IV; MIMIC-III results serve only as a same-centre temporal validation, not as an independent external validation.",
+    "The model was developed from retrospective data and does not replace clinical judgement.",
+    "Missing inputs are filled with MIMIC-IV medians, which may underestimate individual risk."
   ]
 }
