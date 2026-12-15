@@ -89,6 +89,7 @@ META = meta.set_index("feature")
 CORE = meta.loc[meta["group"] == "Core", "feature"].tolist()
 if len(CORE) < 3:
     CORE = FEATURES[: min(12, len(FEATURES))]
+CORE_SET = set(CORE)
 GROUPS = [g for g in meta["group"].drop_duplicates().tolist() if g != "Core"]
 
 
@@ -205,7 +206,10 @@ with tab_core:
 with tab_all:
     st.subheader("All model inputs (unchanged items keep their defaults)")
     for g in GROUPS:
-        feats = meta.loc[meta["group"] == g, "feature"].tolist()
+        feats = [f for f in meta.loc[meta["group"] == g, "feature"].tolist()
+                 if f not in CORE_SET]
+        if not feats:
+            continue
         with st.expander(f"{g} ({len(feats)} items)", expanded=False):
             cols = st.columns(3)
             for i, f in enumerate(feats):
