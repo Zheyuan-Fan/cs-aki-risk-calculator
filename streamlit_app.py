@@ -45,7 +45,7 @@ SHAP_UNIT = {
     "mlp": "predicted probability",
 }
 
-st.set_page_config(page_title="CS-AKI 风险计算器（研究原型）",
+st.set_page_config(page_title="CS-AKI Risk Calculator (research prototype)",
                    page_icon="🫀", layout="wide")
 
 
@@ -86,10 +86,10 @@ if len(FEATURES) != card["n_features"]:
     raise RuntimeError("artifact feature count does not match the model card")
 EXPLAINER = build_explainer(ALGO, MODEL, background)
 META = meta.set_index("feature")
-CORE = meta.loc[meta["group"] == "核心", "feature"].tolist()
+CORE = meta.loc[meta["group"] == "Core", "feature"].tolist()
 if len(CORE) < 3:
     CORE = FEATURES[: min(12, len(FEATURES))]
-GROUPS = [g for g in meta["group"].drop_duplicates().tolist() if g != "核心"]
+GROUPS = [g for g in meta["group"].drop_duplicates().tolist() if g != "Core"]
 
 
 def coerce(f: str, v) -> float | bool:
@@ -121,7 +121,7 @@ def widget(f: str) -> None:
     key = f"f_{f}"
     label = str(row["label"])
     if row["kind"] == "binary":
-        st.checkbox(label, key=key, help=f"特征名：{f}")
+        st.checkbox(label, key=key, help=f"Feature: {f}")
         return
     lo, hi = float(row["vmin"]), float(row["vmax"])
     if not np.isfinite(lo) or not np.isfinite(hi) or lo >= hi:
@@ -129,19 +129,19 @@ def widget(f: str) -> None:
     step = max((hi - lo) / 1000.0, 1e-4)
     st.number_input(label, min_value=lo, max_value=hi,
                     step=step, key=key,
-                    help=f"特征名：{f}；5–95% 范围 "
+                    help=f"Feature: {f}; 5–95% range "
                          f"{row['q05']:.3g}–{row['q95']:.3g}")
 
 
 def risk_band(p: float) -> tuple[str, str]:
     pct = card["prediction_percentiles"]
     if p < pct["50"]:
-        return "低（相对）", "🟢"
+        return "Low (relative)", "🟢"
     if p < pct["75"]:
-        return "中（相对）", "🟡"
+        return "Moderate (relative)", "🟡"
     if p < pct["90"]:
-        return "高（相对）", "🟠"
-    return "极高（相对）", "🔴"
+        return "High (relative)", "🟠"
+    return "Very high (relative)", "🔴"
 
 
 def predict(values: pd.DataFrame) -> tuple[float, np.ndarray]:
@@ -163,49 +163,50 @@ def shap_values(Z: np.ndarray) -> np.ndarray:
     return sv.reshape(-1)[: len(FEATURES)]
 
 
-st.title("🫀 心脏外科相关急性肾损伤（CS-AKI）风险计算器")
-st.caption(f"研究原型 · 入选模型：{card['model']} · 非医疗器械")
+st.title("🫀 Cardiac Surgery-Associated Acute Kidney Injury (CS-AKI) Risk Calculator")
+st.caption(f"Research prototype · Selected model: {card['model']} · Not a medical device")
 
 with st.sidebar:
-    st.header("使用说明")
+    st.header("How to use")
     st.markdown(
-        "- 输入为 **ICU 入科后首个 24 小时**内最差/均值。\n"
-        "- 结局为 **ICU 入科后 7 天内完整 KDIGO AKI**；肌酐基线为"
-        "**入院首个肌酐**（无则首个 ICU 肌酐）。\n"
-        "- 未测量的项目保持默认值（MIMIC-IV 中位数）。\n"
-        "- 概率仅用于研究，**不能替代临床判断**。\n"
-        "- 模型在 MIMIC-IV 开发；外部校准、landmark 与公平性结果见"
-        "“模型信息”。")
+        "- Inputs are the worst or mean value in the **first 24 h after ICU admission**.\n"
+        "- Outcome: **full KDIGO AKI within 7 days of ICU admission**; the creatinine "
+        "reference is the **first hospital-admission creatinine** (first ICU creatinine "
+        "if none).\n"
+        "- Unmeasured items keep their default value (the MIMIC-IV median).\n"
+        "- Probabilities are for research only and **do not replace clinical judgement**.\n"
+        "- The model was developed in MIMIC-IV; external calibration, landmark and "
+        "fairness results are in the **Model information** tab.")
     st.divider()
-    ex = st.selectbox("载入示例患者", ["median", "high_risk", "low_risk"],
-                      format_func=lambda x: {"median": "中位患者",
-                                             "high_risk": "高危示例",
-                                             "low_risk": "低危示例"}[x])
-    if st.button("应用示例", use_container_width=True):
+    ex = st.selectbox("Load an example patient", ["median", "high_risk", "low_risk"],
+                      format_func=lambda x: {"median": "Median patient",
+                                             "high_risk": "High-risk example",
+                                             "low_risk": "Low-risk example"}[x])
+    if st.button("Apply example", use_container_width=True):
         load_example(ex)
         st.rerun()
     st.divider()
-    st.metric("嵌套 CV AUC", f"{card['nested_cv_auc']:.3f}")
+    st.metric("Nested CV AUC", f"{card['nested_cv_auc']:.3f}")
     st.caption(f"95% CI {card['nested_cv_auc_ci'][0]:.3f}–"
                f"{card['nested_cv_auc_ci'][1]:.3f} · "
                f"Brier {card['brier']:.3f}")
 
 ensure_state()
 
-tab_core, tab_all, tab_about = st.tabs(["快速评估（核心变量）", "完整输入", "模型信息"])
+tab_core, tab_all, tab_about = st.tabs(["Quick assessment (core variables)", "All inputs", "Model information"])
 
 with tab_core:
-    st.subheader("核心临床变量")
+    st.subheader("Core clinical variables")
     cols = st.columns(3)
     for i, f in enumerate(CORE):
         with cols[i % 3]:
             widget(f)
 
 with tab_all:
-    st.subheader("全部模型输入（未修改项使用默认值）")
+    st.subheader("All model inputs (unchanged items keep their defaults)")
     for g in GROUPS:
         feats = meta.loc[meta["group"] == g, "feature"].tolist()
-        with st.expander(f"{g}（{len(feats)} 项）", expanded=False):
+        with st.expander(f"{g} ({len(feats)} items)", expanded=False):
             cols = st.columns(3)
             for i, f in enumerate(feats):
                 with cols[i % 3]:
@@ -218,55 +219,56 @@ p, Z = predict(values)
 st.divider()
 left, right = st.columns([1, 2])
 with left:
-    st.metric("7 天完整 KDIGO AKI 预测概率", f"{100 * p:.1f}%")
+    st.metric("Predicted probability of 7-day full KDIGO AKI", f"{100 * p:.1f}%")
     band, emoji = risk_band(p)
-    st.markdown(f"### {emoji} 相对风险分层：{band}")
-    st.caption(f"分层基于开发队列预测分布：P50={card['prediction_percentiles']['50']:.3f}，"
-               f"P75={card['prediction_percentiles']['75']:.3f}，"
+    st.markdown(f"### {emoji} Relative risk band: {band}")
+    st.caption(f"Band based on the development-cohort prediction distribution: "
+               f"P50={card['prediction_percentiles']['50']:.3f}, "
+               f"P75={card['prediction_percentiles']['75']:.3f}, "
                f"P90={card['prediction_percentiles']['90']:.3f}")
 with right:
     sv = shap_values(Z)
     unit = SHAP_UNIT.get(ALGO, "model score")
     contrib = pd.DataFrame({
-        "变量": [META.loc[f, "label"] for f in FEATURES],
-        "输入值": values.iloc[0].values,
-        f"SHAP（{unit}）": sv,
+        "Variable": [META.loc[f, "label"] for f in FEATURES],
+        "Input value": values.iloc[0].values,
+        f"SHAP ({unit})": sv,
     })
-    contrib["绝对贡献"] = contrib[f"SHAP（{unit}）"].abs()
-    top = contrib.sort_values("绝对贡献", ascending=False).head(12).drop(
-        columns="绝对贡献")
-    st.subheader("本次预测的主要贡献因素（SHAP）")
+    contrib["Absolute contribution"] = contrib[f"SHAP ({unit})"].abs()
+    top = contrib.sort_values("Absolute contribution", ascending=False).head(12).drop(
+        columns="Absolute contribution")
+    st.subheader("Main contributors to this prediction (SHAP)")
     st.dataframe(top, use_container_width=True, hide_index=True)
     if ALGO in ("svm", "mlp"):
-        st.caption("SVM/MLP 的 SHAP 值由 PermutationExplainer 近似计算，"
-                   "按模型原始输出（decision score 或概率）解释。")
+        st.caption("SHAP values for SVM/MLP are approximate (PermutationExplainer) and "
+                   "explain the model's raw output (decision score or probability).")
 
 with tab_about:
-    st.subheader("模型卡")
-    st.write(f"**入选模型**：{card['model']}")
-    st.write(f"**可选模型**：{', '.join(card['eligible_models'])}")
-    st.write(f"**未通过校准门槛**：{', '.join(card['excluded_models']) or '无'}")
-    st.write(f"**结局定义**：{card['outcome_definition']}")
-    st.write(f"**开发数据**：{card['trained_on']}")
-    st.write(f"**嵌套 CV AUC**：{card['nested_cv_auc']:.4f} "
-             f"（{card['nested_cv_auc_ci'][0]:.4f}–{card['nested_cv_auc_ci'][1]:.4f}）")
-    st.write(f"**AUPRC**：{card['auprc']:.4f}；**Brier**：{card['brier']:.4f}；"
-             f"**校准斜率**：{card['calibration_slope']:.3f}；"
-             f"**CITL**：{card['citl']:+.3f}")
+    st.subheader("Model card")
+    st.write(f"**Selected model**: {card['model']}")
+    st.write(f"**Eligible models**: {', '.join(card['eligible_models'])}")
+    st.write(f"**Excluded by calibration gate**: {', '.join(card['excluded_models']) or 'None'}")
+    st.write(f"**Outcome definition**: {card['outcome_definition']}")
+    st.write(f"**Development data**: {card['trained_on']}")
+    st.write(f"**Nested CV AUC**: {card['nested_cv_auc']:.4f} "
+             f" ({card['nested_cv_auc_ci'][0]:.4f}–{card['nested_cv_auc_ci'][1]:.4f})")
+    st.write(f"**AUPRC**: {card['auprc']:.4f}; **Brier**: {card['brier']:.4f}; "
+             f"**Calibration slope**: {card['calibration_slope']:.3f}; "
+             f"**CITL**: {card['citl']:+.3f}")
     ext = card["external_validation"]
-    st.write(f"**外部验证（frozen）**：eICU AUC {ext['eicu']['auc']:.3f}"
-             f"（{ext['eicu']['auc_ci'][0]:.3f}–{ext['eicu']['auc_ci'][1]:.3f}）；"
+    st.write(f"**External validation (frozen)**: eICU AUC {ext['eicu']['auc']:.3f}"
+             f" ({ext['eicu']['auc_ci'][0]:.3f}–{ext['eicu']['auc_ci'][1]:.3f}); "
              f"MIMIC-III CareVue AUC "
              f"{ext['mimiciii_overlap_free']['auc']:.3f}"
-             f"（{ext['mimiciii_overlap_free']['auc_ci'][0]:.3f}–"
-             f"{ext['mimiciii_overlap_free']['auc_ci'][1]:.3f}）")
-    st.write(f"**选择规则**：{card['selection_rule']}（结果：{card['selection_reason']}）")
-    st.write(f"**Optuna**：{card['optuna']['n_studies']} 个 study × "
-             f"{card['optuna']['n_trials_per_study']} trials；"
-             f"TPE seed {card['optuna']['seed']}；"
+             f" ({ext['mimiciii_overlap_free']['auc_ci'][0]:.3f}–"
+             f"{ext['mimiciii_overlap_free']['auc_ci'][1]:.3f})")
+    st.write(f"**Selection rule**: {card['selection_rule']} (result: {card['selection_reason']})")
+    st.write(f"**Optuna**: {card['optuna']['n_studies']} studies × "
+             f"{card['optuna']['n_trials_per_study']} trials per study; "
+             f"TPE seed {card['optuna']['seed']}; "
              f"{card['optuna']['pruner']}")
-    st.write(f"**部署漂移**：max |Δp| = {card['deploy_drift_max_abs']:.2e}；"
-             f"七算法 parity max |Δp| = "
+    st.write(f"**Deployment drift**: max |Δp| = {card['deploy_drift_max_abs']:.2e}; "
+             f"seven-algorithm parity max |Δp| = "
              f"{card['deploy_parity_all7_max_abs']:.2e}")
     st.warning("\n".join(f"- {w}" for w in card["warnings"]))
-    st.info("本页面不收集、不上传任何输入数据；所有计算在本地进程内完成。")
+    st.info("This page does not collect or upload any input data; all calculations are performed within this application process.")
