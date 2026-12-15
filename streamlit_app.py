@@ -12,6 +12,7 @@ Not a medical device.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -49,8 +50,21 @@ st.set_page_config(page_title="CS-AKI Risk Calculator (research prototype)",
                    page_icon="🫀", layout="wide")
 
 
+def _bundle_signature() -> str:
+    """Hash of the bundled data files; invalidates the resource cache when they change."""
+    files = [APP / "model_card.json", APP / "feature_metadata.csv",
+             ART / "model.joblib", ART / "imputer.joblib",
+             ART / "scaler.joblib", ART / "background.joblib",
+             APP / "examples.json"]
+    h = hashlib.sha1()
+    for f in files:
+        if f.is_file():
+            h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
 @st.cache_resource
-def load_bundle():
+def load_bundle(signature: str):
     card = json.loads((APP / "model_card.json").read_text(encoding="utf-8"))
     meta = pd.read_csv(APP / "feature_metadata.csv", encoding="utf-8-sig")
     art = joblib.load(ART / "model.joblib")
@@ -75,7 +89,7 @@ def build_explainer(algo: str, model, background):
         lambda M: model.predict_proba(M)[:, 1], background, seed=42)
 
 
-meta, imp, scaler, art, background, examples, card = load_bundle()
+meta, imp, scaler, art, background, examples, card = load_bundle(_bundle_signature())
 MODEL = art["model"]
 CALIBRATOR = art["calibrator"]
 ALGO = card["selected_model"]
