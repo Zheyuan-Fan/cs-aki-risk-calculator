@@ -1,0 +1,112 @@
+{
+  "app_version": "calculator",
+  "model": "SVM-RBF (18 fixed features; selected by the pre-registered rule)",
+  "selected_model": "svm",
+  "model_family": "kernel",
+  "eligible_models": [
+    "svm",
+    "catboost",
+    "lgbm",
+    "lr",
+    "xgb",
+    "rf",
+    "mlp"
+  ],
+  "excluded_models": [],
+  "selection_rule": "E1 calibration slope in [0.80, 1.20]; E2 |CITL| <= 0.20; E3 complete pipeline; selected model = highest pooled OOF AUC among eligible algorithms; no margin, no significance gate, no comparison-model role",
+  "selection_reason": "highest_pooled_oof_auc_among_eligible",
+  "selection_thresholds": {
+    "SLOPE_LO": 0.8,
+    "SLOPE_HI": 1.2,
+    "CITL_MAX": 0.2,
+    "MAX_FAILED_TRIAL_FRAC": 0.05,
+    "ALPHA_DESCRIPTIVE_ONLY": 0.05
+  },
+  "selection_lock_sha256": "e1756cf6e9b6646733dc7e5c763faaf7b2361529bd65977207a4a22edafffd05",
+  "feature_hash": "0f6db26d934754305416e6f2927a45826ec9800f9cecf3a05a8169e9ccd12d84",
+  "feature_scenario": "fixed18",
+  "n_features": 18,
+  "features": [
+    "weight_max",
+    "lab_urea_nitrogen_blood_min",
+    "charlson_comorbidity_index",
+    "lab_creatinine_blood_max",
+    "demo_age",
+    "lab_magnesium_blood_mean",
+    "chart_gcs_eye_opening_neurological_mean",
+    "lods_pulmonary",
+    "oasis",
+    "lab_fibrinogen_functional_blood_max",
+    "chart_arterial_blood_pressure_systolic_routine_vital_signs_mean",
+    "gas_ART__bg_hematocrit_mean",
+    "chart_heart_rate_routine_vital_signs_mean",
+    "lab_ptt_blood_max",
+    "cat_demo_gender_m",
+    "cat_icu_first_careunit_cardiac_surg",
+    "lab_ph_blood_mean",
+    "vent24_invasive"
+  ],
+  "outcome_definition": "Full KDIGO AKI within 7 days of ICU admission; the creatinine reference is the first hospital-admission creatinine at or after min(admittime, intime), or the first ICU value when none exists",
+  "trained_on": "MIMIC-IV 3.1, included cardiac-surgery ICU stays (n=7971, AKI 6270)",
+  "nested_cv_auc": 0.753110704182829,
+  "nested_cv_auc_ci": [
+    0.7407218232521515,
+    0.7654995851135065
+  ],
+  "auprc": 0.9148643167357049,
+  "brier": 0.14518339459541868,
+  "calibration_slope": 0.9970958165939626,
+  "citl": 0.003918972908328471,
+  "threshold_youden": 0.7879641574119404,
+  "prediction_percentiles": {
+    "10": 0.5609647879640265,
+    "25": 0.6907709667998079,
+    "50": 0.8246054156333884,
+    "75": 0.9143983151016937,
+    "90": 0.9569213530836628,
+    "95": 0.971422827035282
+  },
+  "prevalence": 0.7866014301844185,
+  "external_validation": {
+    "eicu": {
+      "auc": 0.6552539368504059,
+      "auc_ci": [
+        0.6398727776675261,
+        0.6703320069296252
+      ],
+      "brier": 0.2931289260250004,
+      "calibration_slope": 0.6954983489914637,
+      "citl": -1.1990052820233659
+    },
+    "mimiciii_overlap_free": {
+      "auc": 0.730878710380059,
+      "auc_ci": [
+        0.7105818514500299,
+        0.7498576779836909
+      ],
+      "brier": 0.1437929502501855,
+      "calibration_slope": 1.0544586756369614,
+      "citl": 0.8241195672918314
+    }
+  },
+  "optuna": {
+    "n_studies": 42,
+    "n_trials_per_study": 100,
+    "sampler": "TPE",
+    "seed": 42,
+    "pruner": "MedianPruner(n_startup_trials=10, n_warmup_steps=0)"
+  },
+  "shap_method": "PermutationExplainer (approximate)",
+  "deploy_drift_max_abs": 0.0,
+  "deploy_parity_all7_max_abs": 0.0,
+  "intended_use": "research prototype; not a medical device",
+  "warnings": [
+    "固定 18 个变量：该变量集在全开发队列上选定，七种算法、五个外层折和部署统一固定；因此内部交叉验证 AUC 存在选择乐观偏倚，不应视为无偏估计。",
+    "七种算法均完成外部 frozen 验证；仅入选模型（SVM-RBF）部署。eICU AUC 0.655（95% CI 0.640–0.670）；MIMIC-III CareVue AUC 0.731（0.711–0.750）。",
+    "24 小时 landmark 分析显示，对 24 小时后新发 AKI 的判别低于总体；本工具不应被解释为对全部 7 天 AKI 具有同等判别力。",
+    "公平性分析提示性别、年龄与种族的亚组判别和校准存在差异；小样本种族亚组仅作探索性报告。",
+    "MIMIC-III 与 MIMIC-IV 存在患者重叠，MIMIC-III 结果只作同时期同中心时序验证，不作独立外部验证。",
+    "模型为回顾性数据开发，不能替代临床判断。",
+    "输入缺失时以 MIMIC-IV 中位数填充，可能低估个体风险。"
+  ]
+}
